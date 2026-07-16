@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Project 4 — Full Stack Integration</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #f0f4f8;
+      color: #1a202c;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #1a365d, #2b6cb0);
+      color: #fff;
+      padding: 20px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 { font-size: 1.3rem; font-weight: 700; }
+    header p  { font-size: 0.8rem; opacity: 0.75; margin-top: 3px; }
+    .status-badge {
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(255,255,255,0.12); border-radius: 20px;
+      padding: 5px 14px; font-size: 0.78rem;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #68d391; }
+    .dot.offline { background: #fc8181; }
+
+    /* ── Layout ── */
+    .container { max-width: 1100px; margin: 28px auto; padding: 0 24px; }
+
+    .tabs {
+      display: flex; gap: 8px; margin-bottom: 24px;
+    }
+    .tab {
+      padding: 9px 24px; border-radius: 8px; border: 2px solid #bee3f8;
+      background: #fff; color: #2b6cb0; font-weight: 600; font-size: 0.88rem;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .tab.active { background: #2b6cb0; color: #fff; border-color: #2b6cb0; }
+
+    .panel { display: none; }
+    .panel.active { display: grid; grid-template-columns: 380px 1fr; gap: 20px; }
+
+    /* ── Cards ── */
+    .card {
+      background: #fff; border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      padding: 22px;
+    }
+    .card h2 { font-size: 1rem; font-weight: 700; margin-bottom: 16px; color: #2d3748; }
+
+    label { display: block; font-size: 0.75rem; color: #718096; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+    input, select {
+      width: 100%; border: 1px solid #e2e8f0; border-radius: 8px;
+      padding: 10px 12px; font-size: 0.9rem; color: #1a202c;
+      outline: none; transition: border-color 0.15s; margin-bottom: 12px;
+    }
+    input:focus, select:focus { border-color: #4299e1; }
+
+    .btn {
+      width: 100%; padding: 11px; border-radius: 8px; border: none;
+      font-size: 0.9rem; font-weight: 700; cursor: pointer;
+      background: #2b6cb0; color: #fff; transition: background 0.15s;
+    }
+    .btn:hover { background: #1a365d; }
+    .btn:disabled { background: #a0aec0; cursor: not-allowed; }
+
+    /* ── Alert ── */
+    .alert {
+      padding: 10px 14px; border-radius: 8px; font-size: 0.84rem;
+      margin-bottom: 14px; display: none; font-weight: 500;
+    }
+    .alert.show { display: block; }
+    .alert.success { background: #f0fff4; border: 1px solid #9ae6b4; color: #276749; }
+    .alert.error   { background: #fff5f5; border: 1px solid #feb2b2; color: #c53030; }
+    .alert.loading { background: #ebf8ff; border: 1px solid #90cdf4; color: #2c5282; }
+
+    /* ── List ── */
+    .list-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 14px;
+    }
+    .list-header h2 { font-size: 1rem; font-weight: 700; color: #2d3748; }
+    .count-badge {
+      background: #ebf8ff; color: #2b6cb0; font-size: 0.75rem;
+      font-weight: 700; padding: 2px 10px; border-radius: 12px;
+    }
+
+    .data-list { display: flex; flex-direction: column; gap: 10px; max-height: 500px; overflow-y: auto; }
+
+    .list-item {
+      background: #f7fafc; border: 1px solid #e2e8f0; border-radius: 10px;
+      padding: 13px 16px; display: flex; align-items: center; justify-content: space-between;
+      transition: box-shadow 0.15s;
+    }
+    .list-item:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    .item-name  { font-weight: 600; font-size: 0.9rem; color: #1a202c; }
+    .item-sub   { font-size: 0.78rem; color: #718096; margin-top: 2px; }
+    .item-price { font-size: 1.05rem; font-weight: 800; color: #2b6cb0; }
+
+    .del-btn {
+      background: none; border: 1px solid #fed7d7; color: #e53e3e;
+      border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 0.78rem;
+      transition: all 0.15s;
+    }
+    .del-btn:hover { background: #fff5f5; }
+
+    .empty-state {
+      text-align: center; padding: 40px; color: #a0aec0;
+    }
+    .empty-state div { font-size: 2rem; margin-bottom: 8px; }
+
+    /* ── IPO Flow indicator ── */
+    .ipo-bar {
+      background: #fff; border-radius: 10px; padding: 12px 20px;
+      margin-bottom: 20px; display: flex; align-items: center; gap: 8px;
+      font-size: 0.82rem; color: #718096; box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .ipo-step { padding: 3px 10px; border-radius: 6px; font-weight: 600; font-size: 0.78rem; }
+    .ipo-step.input   { background: #ebf8ff; color: #2b6cb0; }
+    .ipo-step.process { background: #faf5ff; color: #6b46c1; }
+    .ipo-step.output  { background: #f0fff4; color: #276749; }
+    .ipo-arrow { color: #cbd5e0; font-size: 1rem; }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div>
+    <h1>🔗 Project 4 — Frontend & Backend Integration</h1>
+    <p>DecodeLabs · Full Stack Flow · async/await · fetch() API · DOM Manipulation</p>
+  </div>
+  <div class="status-badge" id="statusBadge">
+    <div class="dot offline" id="statusDot"></div>
+    <span id="statusText">Checking server…</span>
+  </div>
+</header>
+
+<!-- IPO Flow Bar -->
+<div class="container">
+  <div class="ipo-bar">
+    <strong>IPO Flow:</strong>
+    <span class="ipo-step input">① User Input</span>
+    <span class="ipo-arrow">→</span>
+    <span class="ipo-step process">② fetch() → Express → PostgreSQL</span>
+    <span class="ipo-arrow">→</span>
+    <span class="ipo-step output">③ JSON → DOM Update</span>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('users')">👥 Users</button>
+    <button class="tab"        onclick="switchTab('products')">📦 Products</button>
+  </div>
+
+  <!-- ── USERS PANEL ── -->
+  <div class="panel active" id="panel-users">
+    <!-- Form -->
+    <div class="card">
+      <h2>Add New User</h2>
+      <div class="alert" id="userAlert"></div>
+      <form id="userForm" onsubmit="createUser(event)">
+        <label>Full Name</label>
+        <input id="userName" type="text" placeholder="Iman Khan" required />
+        <label>Email Address</label>
+        <input id="userEmail" type="email" placeholder="iman@example.com" required />
+        <button class="btn" type="submit" id="userBtn">➕ Add User</button>
+      </form>
+    </div>
+    <!-- List -->
+    <div class="card">
+      <div class="list-header">
+        <h2>All Users</h2>
+        <span class="count-badge" id="userCount">0</span>
+      </div>
+      <div class="data-list" id="userList">
+        <div class="empty-state"><div>👥</div><p>Click "Load Users" or add one.</p></div>
+      </div>
+      <br>
+      <button class="btn" onclick="loadUsers()" style="background:#48bb78">🔄 Refresh Users</button>
+    </div>
+  </div>
+
+  <!-- ── PRODUCTS PANEL ── -->
+  <div class="panel" id="panel-products">
+    <!-- Form -->
+    <div class="card">
+      <h2>Add New Product</h2>
+      <div class="alert" id="productAlert"></div>
+      <form id="productForm" onsubmit="createProduct(event)">
+        <label>Product Name</label>
+        <input id="productName" type="text" placeholder="Laptop Pro X" required />
+        <label>Price ($)</label>
+        <input id="productPrice" type="number" step="0.01" min="0" placeholder="99.99" required />
+        <label>Category</label>
+        <select id="productCategory">
+          <option>Electronics</option>
+          <option>Furniture</option>
+          <option>Books</option>
+          <option>Kitchen</option>
+          <option>General</option>
+        </select>
+        <label>Description (optional)</label>
+        <input id="productDesc" type="text" placeholder="Short description…" />
+        <button class="btn" type="submit" id="productBtn">➕ Add Product</button>
+      </form>
+    </div>
+    <!-- List -->
+    <div class="card">
+      <div class="list-header">
+        <h2>All Products</h2>
+        <span class="count-badge" id="productCount">0</span>
+      </div>
+      <div class="data-list" id="productList">
+        <div class="empty-state"><div>📦</div><p>Click "Load Products" or add one.</p></div>
+      </div>
+      <br>
+      <button class="btn" onclick="loadProducts()" style="background:#48bb78">🔄 Refresh Products</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ JAVASCRIPT ═══════════════════════ -->
+<script>
+  const API = ''   // same origin — backend serves this file
+
+  // ── Utility ────────────────────────────────────────────────────────────────
+
+  function showAlert(id, msg, type) {
+    const el = document.getElementById(id)
+    el.textContent = msg
+    el.className = `alert show ${type}`
+    if (type !== 'loading') setTimeout(() => el.className = 'alert', 4000)
+  }
+
+  function setBtn(id, txt, disabled) {
+    const b = document.getElementById(id)
+    b.textContent = txt
+    b.disabled = disabled
+  }
+
+  // ── Tab switching ──────────────────────────────────────────────────────────
+  function switchTab(tab) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'))
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'))
+    event.target.classList.add('active')
+    document.getElementById(`panel-${tab}`).classList.add('active')
+    tab === 'users' ? loadUsers() : loadProducts()
+  }
+
+  // ── Health check ───────────────────────────────────────────────────────────
+  async function checkHealth() {
+    try {
+      const res  = await fetch(`${API}/api/health`)
+      const data = await res.json()
+      if (res.ok) {
+        document.getElementById('statusDot').className  = 'dot'
+        document.getElementById('statusText').textContent = `✔ Connected · DB: ${data.database}`
+      }
+    } catch {
+      document.getElementById('statusText').textContent = '✖ Server offline'
+    }
+  }
+
+  // ── USERS ──────────────────────────────────────────────────────────────────
+
+  // Stage 1→2→3: fetch() → Express GET /api/users → JSON → DOM
+  async function loadUsers() {
+    showAlert('userAlert', '⏳ Fetching users from database…', 'loading')
+    try {
+      // Stage 1: Input — initiate network request
+      const response = await fetch(`${API}/api/users`)
+
+      // Stage 2: Check response.ok before parsing JSON
+      if (!response.ok) {
+        const err = await response.json()
+        throw new Error(err.error || `HTTP ${response.status}`)
+      }
+
+      // Stage 3: Deserialise (JSON → JS Object) → update DOM
+      const data = await response.json()
+      renderUsers(data.data)
+      document.getElementById('userCount').textContent = data.count
+      document.getElementById('userAlert').className = 'alert'
+
+    } catch (err) {
+      // Graceful degradation — never a blank screen
+      showAlert('userAlert', `❌ ${err.message}`, 'error')
+    }
+  }
+
+  function renderUsers(users) {
+    const list = document.getElementById('userList')
+    if (!users.length) {
+      list.innerHTML = '<div class="empty-state"><div>👥</div><p>No users yet.</p></div>'
+      return
+    }
+    // DOM manipulation: loop over JSON data → create elements with textContent (XSS safe)
+    list.innerHTML = users.map(u => `
+      <div class="list-item" id="user-${u.id}">
+        <div>
+          <div class="item-name">${escHtml(u.name)}</div>
+          <div class="item-sub">${escHtml(u.email)}</div>
+          <div class="item-sub" style="color:#a0aec0">ID: ${u.id.substr(0,8)}…</div>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="del-btn" style="border-color:#bee3f8;color:#2b6cb0"
+            onclick="editUser('${u.id}','${escHtml(u.name)}','${escHtml(u.email)}')">✏ Edit</button>
+          <button class="del-btn" onclick="deleteUser('${u.id}')">✕ Del</button>
+        </div>
+      </div>
+    `).join('')
+  }
+
+  async function createUser(e) {
+    e.preventDefault()
+    const name  = document.getElementById('userName').value.trim()
+    const email = document.getElementById('userEmail').value.trim()
+    const editId = document.getElementById('userBtn').dataset.editId
+
+    setBtn('userBtn', editId ? 'Updating…' : 'Adding…', true)
+    showAlert('userAlert', '⏳ Sending request to backend…', 'loading')
+
+    try {
+      const url    = editId ? `${API}/api/users/${editId}` : `${API}/api/users`
+      const method = editId ? 'PUT' : 'POST'
+
+      const response = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email })
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`)
+
+      showAlert('userAlert', editId ? `✅ User "${data.data.name}" updated!` : `✅ User "${data.data.name}" created!`, 'success')
+      document.getElementById('userForm').reset()
+      delete document.getElementById('userBtn').dataset.editId
+      document.getElementById('userBtn').textContent = '➕ Add User'
+      loadUsers()
+
+    } catch (err) {
+      showAlert('userAlert', `❌ ${err.message}`, 'error')
+    } finally {
+      setBtn('userBtn', document.getElementById('userBtn').dataset.editId ? 'Update User' : '➕ Add User', false)
+    }
+  }
+
+  function editUser(id, name, email) {
+    document.getElementById('userName').value  = name
+    document.getElementById('userEmail').value = email
+    const btn = document.getElementById('userBtn')
+    btn.textContent = '💾 Update User'
+    btn.dataset.editId = id
+    document.getElementById('userName').focus()
+    showAlert('userAlert', '✏ Editing user — make changes and click Update.', 'loading')
+  }
+
+  async function deleteUser(id) {
+    if (!confirm('Delete this user?')) return
+    try {
+      const response = await fetch(`${API}/api/users/${id}`, { method: 'DELETE' })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error)
+      showAlert('userAlert', '✅ User deleted.', 'success')
+      loadUsers()
+    } catch (err) {
+      showAlert('userAlert', `❌ ${err.message}`, 'error')
+    }
+  }
+
+  // ── PRODUCTS ───────────────────────────────────────────────────────────────
+
+  async function loadProducts() {
+    showAlert('productAlert', '⏳ Fetching products from database…', 'loading')
+    try {
+      const response = await fetch(`${API}/api/products`)
+      if (!response.ok) { const e = await response.json(); throw new Error(e.error) }
+      const data = await response.json()
+      renderProducts(data.data)
+      document.getElementById('productCount').textContent = data.count
+      document.getElementById('productAlert').className = 'alert'
+    } catch (err) {
+      showAlert('productAlert', `❌ ${err.message}`, 'error')
+    }
+  }
+
+  function renderProducts(products) {
+    const list = document.getElementById('productList')
+    if (!products.length) {
+      list.innerHTML = '<div class="empty-state"><div>📦</div><p>No products yet.</p></div>'
+      return
+    }
+    list.innerHTML = products.map(p => `
+      <div class="list-item" id="product-${p.id}">
+        <div>
+          <div class="item-name">${escHtml(p.name)}</div>
+          <div class="item-sub">${escHtml(p.category)} · ${escHtml(p.description || 'No description')}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="item-price">$${parseFloat(p.price).toFixed(2)}</span>
+          <button class="del-btn" style="border-color:#bee3f8;color:#2b6cb0"
+            onclick="editProduct('${p.id}','${escHtml(p.name)}','${p.price}','${escHtml(p.category)}','${escHtml(p.description||'')}')">✏</button>
+          <button class="del-btn" onclick="deleteProduct('${p.id}')">✕</button>
+        </div>
+      </div>
+    `).join('')
+  }
+
+  async function createProduct(e) {
+    e.preventDefault()
+    const name     = document.getElementById('productName').value.trim()
+    const price    = parseFloat(document.getElementById('productPrice').value)
+    const category = document.getElementById('productCategory').value
+    const desc     = document.getElementById('productDesc').value.trim()
+    const editId   = document.getElementById('productBtn').dataset.editId
+
+    setBtn('productBtn', editId ? 'Updating…' : 'Adding…', true)
+    showAlert('productAlert', '⏳ Sending to backend…', 'loading')
+
+    try {
+      const url    = editId ? `${API}/api/products/${editId}` : `${API}/api/products`
+      const method = editId ? 'PUT' : 'POST'
+
+      const response = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, price, category, description: desc || null })
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`)
+
+      showAlert('productAlert', editId ? `✅ "${data.data.name}" updated!` : `✅ "${data.data.name}" added!`, 'success')
+      document.getElementById('productForm').reset()
+      delete document.getElementById('productBtn').dataset.editId
+      document.getElementById('productBtn').textContent = '➕ Add Product'
+      loadProducts()
+
+    } catch (err) {
+      showAlert('productAlert', `❌ ${err.message}`, 'error')
+    } finally {
+      setBtn('productBtn', '➕ Add Product', false)
+    }
+  }
+
+  function editProduct(id, name, price, category, desc) {
+    document.getElementById('productName').value     = name
+    document.getElementById('productPrice').value    = price
+    document.getElementById('productCategory').value = category
+    document.getElementById('productDesc').value     = desc
+    const btn = document.getElementById('productBtn')
+    btn.textContent = '💾 Update Product'
+    btn.dataset.editId = id
+    document.getElementById('productName').focus()
+    showAlert('productAlert', '✏ Editing product — make changes and click Update.', 'loading')
+  }
+
+  async function deleteProduct(id) {
+    if (!confirm('Delete this product?')) return
+    try {
+      const response = await fetch(`${API}/api/products/${id}`, { method: 'DELETE' })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error)
+      showAlert('productAlert', '✅ Product deleted.', 'success')
+      loadProducts()
+    } catch (err) {
+      showAlert('productAlert', `❌ ${err.message}`, 'error')
+    }
+  }
+
+  // ── XSS protection — textContent approach ──────────────────────────────────
+  function escHtml(str) {
+    const el = document.createElement('div')
+    el.textContent = str || ''
+    return el.innerHTML
+  }
+
+  // ── Init ───────────────────────────────────────────────────────────────────
+  checkHealth()
+  loadUsers()
+</script>
+</body>
+</html>
